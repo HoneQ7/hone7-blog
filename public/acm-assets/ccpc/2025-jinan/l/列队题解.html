@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>列队 题解</title>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'], ['\\[','\\]']] }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  body { max-width: 860px; margin: 40px auto; padding: 0 20px;
+         font-family: "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+         line-height: 1.75; color: #222; }
+  h1 { border-bottom: 2px solid #0366d6; padding-bottom: 8px; }
+  h2 { border-bottom: 1px solid #e1e4e8; padding-bottom: 6px; margin-top: 32px; }
+  code { background: #f6f8fa; padding: 2px 6px; border-radius: 4px; font-size: 90%; }
+  pre { background: #f6f8fa; padding: 14px; border-radius: 8px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 16px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 12px; }
+  th { background: #f6f8fa; }
+  blockquote { border-left: 4px solid #0366d6; margin: 0; padding-left: 16px; color: #555; }
+  .tip { background: #fff8e1; border-left: 4px solid #ffb300; padding: 10px 16px; border-radius: 4px; }
+  mjx-container[display="true"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  mjx-container:not([display="true"]) {
+    display: inline-flex;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+</style>
+</head>
+<body>
+
+<h1>「列队」题解</h1>
+
+<h2>一、题目大意</h2>
+<p>有 $n$ 个学生排成一队，每人一张牌，牌上的数字是 $1\sim n$ 的一个排列。</p>
+<p>一次「比较活动」要跑 $n-1$ 轮，每轮：</p>
+<ol>
+  <li>取队首的<strong>两个人</strong>出来比较；</li>
+  <li><strong>数字大的</strong>被「选中」（记录下来，然后永远退场）；</li>
+  <li><strong>数字小的</strong>回到<strong>队尾</strong>。</li>
+</ol>
+<p>重复 $n-1$ 轮后，一共选中 $n-1$ 个人（最后剩下的那块牌子一定是全场最小的 $1$）。</p>
+<p>两种操作：</p>
+<ul>
+  <li><code>C x y</code>：交换第 $x$ 个和第 $y$ 个学生的牌；</li>
+  <li><code>A l r</code>：跑一次比较活动，输出<strong>第 $l$ 轮到第 $r$ 轮被选中的数字之和</strong>。</li>
+</ul>
+
+<p>样例：$a=[4,3,1,2,5]$</p>
+<table>
+  <tr><th>轮次</th><th>队首两张</th><th>选中</th><th>去队尾</th></tr>
+  <tr><td>1</td><td>4, 3</td><td><strong>4</strong></td><td>3</td></tr>
+  <tr><td>2</td><td>1, 2</td><td><strong>2</strong></td><td>1</td></tr>
+  <tr><td>3</td><td>5, 3</td><td><strong>5</strong></td><td>3</td></tr>
+  <tr><td>4</td><td>1, 3</td><td><strong>3</strong></td><td>1</td></tr>
+</table>
+<p>选中序列是 $[4,2,5,3]$。所以 <code>A 3 4</code> $=5+3=8$。</p>
+
+<h2>二、核心观察：用一个「加长数组」描述整个过程</h2>
+<p>给每张牌一个编号：</p>
+<ul>
+  <li>初始第 $i$ 个位置上的牌，编号就是 $i$；</li>
+  <li>第 $i$ 轮被扔到队尾的那张牌，编号记为 $n+i$。</li>
+</ul>
+<p><strong>关键结论</strong>：可以证明，在第 $i$ 轮开始前，队伍里的牌恰好是编号</p>
+$$2i-1,\ 2i,\ 2i+1,\ \dots,\ n+i-1$$
+<p>按顺序排成一列。也就是说队首始终是 $2i-1$ 和 $2i$。于是：</p>
+$$\text{选中}_i=\max(a_{2i-1},\,a_{2i}),\qquad a_{n+i}=\min(a_{2i-1},\,a_{2i}).$$
+<blockquote>直觉：把 $a$ 数组加长到 $2n-1$，第 $n+i$ 个位置存的就是「第 $i$ 轮被扔到队尾的那个较小值」。</blockquote>
+<p>用样例验证（$n=5$）：</p>
+<ul>
+  <li>$a_6=\min(a_1,a_2)=\min(4,3)=3$，第 1 轮选中 $\max=4$ ✓</li>
+  <li>$a_7=\min(a_3,a_4)=\min(1,2)=1$，第 2 轮选中 $2$ ✓</li>
+  <li>$a_8=\min(a_5,a_6)=\min(5,3)=3$，第 3 轮选中 $5$ ✓</li>
+  <li>$a_9=\min(a_7,a_8)=\min(1,3)=1$，第 4 轮选中 $3$ ✓</li>
+</ul>
+
+<h2>三、这其实是一棵「树」</h2>
+<p>把 $a_{n+i}$ 看作一个<strong>内部结点</strong>，它的两个孩子是 $2i-1$ 和 $2i$：</p>
+<pre><code>a_9 = min(a_7, a_8)
+      ├── a_7 = min(a_3, a_4)
+      └── a_8 = min(a_5, a_6)
+                 └── a_6 = min(a_1, a_2)</code></pre>
+<p>这是一棵 <strong>min 锦标赛树</strong>：每个内部结点存两个孩子的最小值，根 $a_{2n-1}$ 就是全场最小值 $1$。</p>
+<p>反过来，结点 $p$ 的父亲是谁？它是某一轮的 $2i-1$ 或 $2i$，即 $i=\lceil p/2\rceil$，所以</p>
+$$\text{parent}(p)=n+\left\lceil \frac{p}{2}\right\rceil .$$
+<p><strong>这棵树的高度是 $O(\log n)$</strong>：从叶子 $p$ 往上，编号约等于 $n+p/2\to1.5n\to1.75n\to\dots\to2n$，很快到根。</p>
+
+<h2>四、修改操作</h2>
+<p><code>C x y</code> 只是交换两个<strong>叶子</strong>的值。交换后，沿 $x$ 和 $y$ 的父亲链一路往上重算，每个内部结点重算它的：</p>
+<ul>
+  <li><code>min</code> 值（给父亲用），</li>
+  <li><code>max</code> 值（这就是该轮被选中的数字）。</li>
+</ul>
+<p>因为树高 $O(\log n)$，一次交换只影响 $O(\log n)$ 个结点。</p>
+<p><strong>重要</strong>：每个内部结点 $n+i$ 的 <code>max</code> 值，正好就是第 $i$ 轮被选中的数字！所以我们再开一个数组</p>
+$$B_i=\max(a_{2i-1},a_{2i}) \quad(\text{第 }i\text{ 轮选中的数字}),$$
+<p>用一个<strong>树状数组（或线段树）</strong>维护 $B$，支持单点修改和区间求和。</p>
+
+<h2>五、查询操作</h2>
+<p><code>A l r</code> 的答案就是</p>
+$$\sum_{i=l}^{r} B_i .$$
+<p>树状数组前缀和相减即可，$O(\log n)$。</p>
+
+<h2>六、复杂度</h2>
+<ul>
+  <li>每次 <code>C</code>：向上重算 $O(\log n)$ 个结点，每个结点改树状数组 $O(\log n)$，共 $O(\log^2 n)$。</li>
+  <li>每次 <code>A</code>：$O(\log n)$。</li>
+</ul>
+<p>总复杂度 $O(n + m\log^2 n)$，可以过 $n,m\le10^5$。</p>
+
+<h2>七、参考代码（C++）</h2>
+<pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+
+    int N = 2 * n;                 // 用到下标 1 .. 2n-1
+    vector&lt;int&gt; a(N, 0);
+    for (int i = 1; i &lt;= n; ++i) cin &gt;&gt; a[i];
+
+    vector&lt;int&gt; B(n, 0);           // B[i] = 第 i 轮选中的数字
+    for (int i = 1; i &lt;= n - 1; ++i) {
+        int c1 = 2 * i - 1, c2 = 2 * i;
+        a[n + i] = min(a[c1], a[c2]);   // 内部结点 = min
+        B[i]     = max(a[c1], a[c2]);   // 选中值     = max
+    }
+
+    // 树状数组维护 B 的区间和
+    vector&lt;long long&gt; bit(n + 1, 0);
+    auto add = [&amp;](int i, long long d) {
+        for (; i &lt;= n - 1; i += i &amp; -i) bit[i] += d;
+    };
+    auto pref = [&amp;](int i) {
+        long long s = 0;
+        for (; i &gt; 0; i -= i &amp; -i) s += bit[i];
+        return s;
+    };
+    for (int i = 1; i &lt;= n - 1; ++i) add(i, B[i]);
+
+    auto recompute = [&amp;](int p) {   // 重算内部结点 p = n + i
+        int i = p - n;
+        int c1 = 2 * i - 1, c2 = 2 * i;
+        int mn = min(a[c1], a[c2]);
+        int mx = max(a[c1], a[c2]);
+        a[p] = mn;
+        add(i, (long long)mx - B[i]);   // 把 B[i] 改成 mx
+        B[i] = mx;
+    };
+
+    auto update = [&amp;](int x) {      // 叶子 x 变了，沿父亲链往上重算
+        int root = 2 * n - 1;
+        while (x != root) {
+            int p = n + (x + 1) / 2;    // ceil(x/2) = (x+1)/2
+            recompute(p);
+            x = p;
+        }
+    };
+
+    while (m--) {
+        char op; int x, y;
+        cin &gt;&gt; op &gt;&gt; x &gt;&gt; y;
+        if (op == 'C') {
+            swap(a[x], a[y]);
+            update(x);
+            update(y);
+        } else {                    // 'A' : 答案 = B[l] + ... + B[r]
+            cout &lt;&lt; pref(y) - pref(x - 1) &lt;&lt; '\n';
+        }
+    }
+    return 0;
+}</code></pre>
+
+<h2>八、一句话总结</h2>
+<div class="tip">
+把每轮「扔到队尾的小值」存成 $a_{n+i}=\min(a_{2i-1},a_{2i})$，整个比较过程就变成了一棵高 $O(\log n)$ 的 min 锦标赛树；每轮选中的数就是内部结点的 <code>max</code>。交换只需更新两条叶子到根的路径（$O(\log n)$ 个点），再用树状数组维护 <code>max</code> 数组做区间和即可。
+</div>
+
+</body>
+</html>

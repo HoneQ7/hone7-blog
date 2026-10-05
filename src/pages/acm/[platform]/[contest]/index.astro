@@ -1,0 +1,34 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { ProblemMetadata } from '../../../../lib/acm';
+import ACMLayout from '../../../../layouts/ACMLayout.astro';
+import Breadcrumbs from '../../../../components/acm/Breadcrumbs.astro';
+import ProblemCard from '../../../../components/acm/ProblemCard.astro';
+import ProblemStats from '../../../../components/acm/ProblemStats.astro';
+import { getPublicProblems, groupProblemsByContest, getPlatformRoute } from '../../../../lib/acm';
+import { getPlatformLabel, getProblemBreadcrumbs, getProblemStats, sortProblemsById } from '../../../../lib/acm-ui';
+
+export const getStaticPaths = (async () => {
+  const problems = (await getPublicProblems()).map((entry) => entry.data);
+  return [...groupProblemsByContest(problems)].map(([, items]) => ({
+    params: { platform: items[0].platform, contest: items[0].contest.id }, props: { problems: sortProblemsById(items) }
+  }));
+}) satisfies GetStaticPaths;
+interface Props { problems: ProblemMetadata[] }
+const { problems } = Astro.props;
+const first = problems[0];
+---
+<ACMLayout title={first.contest.name} description={`${first.contest.name} 的公开补题记录、解题资源与状态统计。`}>
+  <Breadcrumbs items={getProblemBreadcrumbs(first, 'contest')} />
+  <header class="acm-header">
+    <p class="eyebrow">Contest</p><h1>{first.contest.name}</h1>
+    <p class="acm-meta"><a href={getPlatformRoute(first)}>{getPlatformLabel(first.platform)}</a><span class="acm-mono">{first.contest.id}</span></p>
+    <p class="acm-muted">以下统计仅包含知识库已记录的题目，并非比赛官方总题数。</p>
+    <a class="acm-button" href={first.contest.url} target="_blank" rel="noopener noreferrer">比赛主页<span aria-hidden="true">↗</span></a>
+  </header>
+  <ProblemStats stats={getProblemStats(problems)} scope="contest" />
+  <section class="acm-section" aria-labelledby="contest-problems-title">
+    <div class="acm-section-heading"><h2 id="contest-problems-title">比赛补题记录</h2></div>
+    <div class="acm-grid">{problems.map((problem) => <ProblemCard problem={problem} showContest={false} />)}</div>
+  </section>
+</ACMLayout>

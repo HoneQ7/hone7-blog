@@ -1,0 +1,24 @@
+---
+import type { ProblemMetadata } from '../../lib/acm';
+import { getPlatformLabel, naturalCompare, STATUS_LABELS } from '../../lib/acm-ui';
+interface Props { problems: readonly ProblemMetadata[] }
+const { problems } = Astro.props;
+const platforms = [...new Set(problems.map((problem) => problem.platform))].sort(naturalCompare);
+const tags = [...new Set(problems.flatMap((problem) => problem.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+---
+<form class="filters" data-acm-filter-controls hidden role="search" aria-label="搜索与筛选补题记录">
+  <label class="search-field" for="acm-query">关键词<input id="acm-query" name="q" type="search" placeholder="题目、题号、比赛或知识点" /></label>
+  <label for="acm-platform">平台<select id="acm-platform" name="platform"><option value="">全部平台</option>{platforms.map((platform) => <option value={platform}>{getPlatformLabel(platform)}</option>)}</select></label>
+  <label for="acm-tag">知识点<select id="acm-tag" name="tag"><option value="">全部知识点</option>{tags.map((tag) => <option value={tag}>{tag}</option>)}</select></label>
+  <label for="acm-status">状态<select id="acm-status" name="status"><option value="">全部状态</option>{Object.entries(STATUS_LABELS).map(([value, label]) => <option value={value}>{label}</option>)}</select></label>
+  <button class="acm-button" type="reset">重置筛选</button>
+</form>
+<noscript><p class="acm-muted">全部公开题目已列出；启用 JavaScript 后可搜索和筛选。</p></noscript>
+<style>
+  .filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 12px; margin-bottom: 20px; }
+  label { display: grid; gap: 7px; min-width: 0; color: var(--text-muted); font-size: 0.85rem; }
+  input, select { width: 100%; min-width: 0; height: 44px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+  button { min-height: 44px; font-size: 0.88rem; }
+  @media (max-width: 960px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .search-field { grid-column: 1 / -1; } button { justify-self: start; } }
+  @media (max-width: 620px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } button { align-self: end; justify-self: stretch; } }
+</style>

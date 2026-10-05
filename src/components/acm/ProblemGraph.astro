@@ -1,0 +1,47 @@
+---
+import type { ProblemGraphData } from '../../lib/acm-graph';
+import { serializeProblemGraph } from '../../lib/acm-graph';
+interface Props { graph: ProblemGraphData }
+const { graph } = Astro.props;
+const labels = new Map(graph.nodes.map((node) => [node.id, node.label]));
+---
+<section class="acm-section problem-graph" data-problem-graph aria-labelledby="graph-title">
+  <div class="acm-section-heading">
+    <h2 id="graph-title">知识关系图</h2>
+    <div class="graph-controls" data-graph-controls hidden>
+      <button type="button" class="acm-button" data-graph-zoom="in" aria-label="放大关系图">＋</button>
+      <button type="button" class="acm-button" data-graph-zoom="out" aria-label="缩小关系图">−</button>
+      <button type="button" class="acm-button" data-graph-reset aria-label="重置关系图视图">重置视图</button>
+    </div>
+  </div>
+  <p class="acm-muted graph-help">点击节点打开题目、资源或知识点；拖动空白区域平移，可缩放查看。</p>
+  <div class="graph-legend" aria-label="节点类型"><span>▣ 题目</span><span>□ 资源</span><span>● 知识点</span><span>▱ 相关题目（虚线边框）</span></div>
+  <div class="graph-canvas" data-graph-canvas hidden aria-hidden="true"></div>
+  <p class="acm-muted" data-graph-status role="status" aria-live="polite"></p>
+  <noscript><p>关系图需要 JavaScript 才能显示。以下链接和原有资源列表仍可直接访问。</p></noscript>
+  <details class="graph-summary" open>
+    <summary>关系文本与节点链接</summary>
+    <ul>{graph.nodes.map((node) => <li><a href={node.href} title={node.description}>{node.label}</a></li>)}</ul>
+    {graph.edges.length > 0 && <ul>{graph.edges.map((edge) => <li>{labels.get(edge.source)} → {edge.label} → {labels.get(edge.target)}</li>)}</ul>}
+    {graph.omittedRelations > 0 && <p class="acm-muted">部分关联题目尚未公开，暂不显示。</p>}
+  </details>
+  <script type="application/json" data-graph-data set:html={serializeProblemGraph(graph)} />
+</section>
+<script>
+  import '../../scripts/acm-graph';
+</script>
+<style>
+  .problem-graph { min-width: 0; }
+  .graph-controls, .graph-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+  .graph-controls[hidden], .graph-canvas[hidden] { display: none; }
+  .graph-controls .acm-button { padding: 6px 10px; }
+  .graph-help { margin-bottom: 10px; }
+  .graph-legend { margin-bottom: 14px; color: var(--text-muted); font-size: .875rem; }
+  .graph-canvas { width: 100%; min-width: 0; height: clamp(420px, 48vw, 560px); position: relative; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .graph-summary { margin-top: 16px; overflow-wrap: anywhere; }
+  .graph-summary summary { cursor: pointer; }
+  .graph-summary ul { padding-left: 22px; }
+  .graph-summary a { text-decoration: underline; text-underline-offset: 3px; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media (max-width: 620px) { .graph-canvas { height: 360px; } }
+</style>

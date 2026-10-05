@@ -1,0 +1,25 @@
+---
+import type { ProblemMetadata } from '../../lib/acm';
+import { getProblemRoute } from '../../lib/acm';
+import { formatDifficulty, getPlatformLabel } from '../../lib/acm-ui';
+import { createProblemSearchRecord } from '../../lib/acm-search';
+import ProblemTags from './ProblemTags.astro';
+import StatusBadge from './StatusBadge.astro';
+interface Props { problem: ProblemMetadata; showContest?: boolean }
+const { problem, showContest = true } = Astro.props;
+const record = createProblemSearchRecord(problem, getPlatformLabel(problem.platform));
+---
+<article class="acm-card problem-card" data-acm-problem data-acm-id={problem.id}
+  data-acm-search={record.searchText} data-acm-tags={JSON.stringify(record.tags)}
+  data-acm-status={record.status} data-acm-platform={record.platform}>
+  <div class="card-top"><span class="acm-mono">题目 {problem.problem.id}</span><StatusBadge status={problem.status} /></div>
+  <h3><a href={getProblemRoute(problem)}>{problem.problem.title}</a></h3>
+  {showContest && <p class="context">{getPlatformLabel(problem.platform)} · {problem.contest.name}</p>}
+  <div class="acm-meta"><span>{formatDifficulty(problem.difficulty)}</span><span>{problem.resources.length} 份资源</span></div>
+  <ProblemTags tags={problem.tags} />
+</article>
+<style>
+  .problem-card { display: flex; flex-direction: column; gap: 14px; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .context { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+</style>

@@ -1,0 +1,26 @@
+---
+import type { ProblemStats } from '../../lib/acm-ui';
+import { STATUS_LABELS } from '../../lib/acm-ui';
+interface Props { stats: ProblemStats; scope?: 'overview' | 'platform' | 'contest' }
+const { stats, scope = 'overview' } = Astro.props;
+const entries = [
+  { label: '已记录题目', value: stats.total },
+  ...(scope !== 'contest' ? [{ label: '已记录比赛', value: stats.contests }] : []),
+  ...(scope === 'overview' ? [{ label: '平台', value: stats.platforms }] : []),
+  ...(scope === 'contest' ? [
+    { label: STATUS_LABELS.todo, value: stats.statuses.todo },
+    { label: STATUS_LABELS['in-progress'], value: stats.statuses['in-progress'] }
+  ] : []),
+  { label: STATUS_LABELS.solved, value: stats.statuses.solved },
+  { label: STATUS_LABELS.reviewed, value: stats.statuses.reviewed }
+];
+---
+<dl class="stats" aria-label="公开补题记录统计">
+  {entries.map((entry) => <div><dt>{entry.label}</dt><dd>{entry.value}</dd></div>)}
+</dl>
+<style>
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 24px 0 0; }
+  .stats > div { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  dt { color: var(--text-muted); font-size: 0.85rem; }
+  dd { margin: 5px 0 0; font-size: 1.8rem; font-weight: 800; line-height: 1.2; }
+</style>

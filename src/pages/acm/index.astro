@@ -1,0 +1,37 @@
+---
+import ACMLayout from '../../layouts/ACMLayout.astro';
+import Breadcrumbs from '../../components/acm/Breadcrumbs.astro';
+import ProblemStats from '../../components/acm/ProblemStats.astro';
+import PlatformCard from '../../components/acm/PlatformCard.astro';
+import ProblemCard from '../../components/acm/ProblemCard.astro';
+import ProblemFilters from '../../components/acm/ProblemFilters.astro';
+import { getPublicProblems } from '../../lib/acm';
+import { aggregatePlatforms, getProblemStats, sortProblems } from '../../lib/acm-ui';
+
+const problems = sortProblems((await getPublicProblems()).map((entry) => entry.data));
+const platforms = aggregatePlatforms(problems);
+---
+<ACMLayout title="算法竞赛补题库" description="按平台、比赛和题目整理算法竞赛补题记录，浏览题解、交互可视化、代码与复盘笔记。">
+  <Breadcrumbs items={[{ label: '算法竞赛' }]} />
+  <header class="acm-header">
+    <p class="eyebrow">ACM Problem Knowledge Base</p>
+    <h1>算法竞赛补题库</h1>
+    <p class="lead">从一道题出发，整理思路、证明与代码，让每次补题都有迹可循。</p>
+  </header>
+  <ProblemStats stats={getProblemStats(problems)} />
+  <section class="acm-section" aria-labelledby="platforms-title">
+    <div class="acm-section-heading"><h2 id="platforms-title">按平台浏览</h2></div>
+    {platforms.length > 0
+      ? <div class="acm-grid">{platforms.map((platform) => <PlatformCard platform={platform} />)}</div>
+      : <p class="acm-muted">暂无公开的平台记录。</p>}
+  </section>
+  <section class="acm-section" aria-labelledby="problems-title" data-acm-index>
+    <div class="acm-section-heading"><h2 id="problems-title">全部题目</h2><span class="acm-muted" data-acm-result-count role="status" aria-live="polite" aria-atomic="true">{problems.length} 道题目</span></div>
+    <ProblemFilters problems={problems} />
+    {problems.length > 0
+      ? <div class="acm-grid">{problems.map((problem) => <ProblemCard problem={problem} />)}</div>
+      : <div class="acm-empty"><h3>还没有公开的补题记录。</h3><p>公开的补题记录会按平台与比赛整理在这里。</p></div>}
+    <div class="acm-empty" data-acm-no-results hidden><h3>没有匹配的题目。</h3><p>试试其他关键词，或调整上方的筛选条件。</p></div>
+  </section>
+</ACMLayout>
+<script>import '../../scripts/acm-filters';</script>

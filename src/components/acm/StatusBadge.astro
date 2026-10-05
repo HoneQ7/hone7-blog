@@ -1,0 +1,12 @@
+---
+import type { ProblemMetadata } from '../../lib/acm';
+import { STATUS_LABELS } from '../../lib/acm-ui';
+interface Props { status: ProblemMetadata['status'] }
+const { status } = Astro.props;
+---
+<span class="status" data-status={status}>{STATUS_LABELS[status]}</span>
+<style>
+  .status { display: inline-flex; padding: 4px 9px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); color: var(--text-muted); font-size: 0.82rem; font-weight: 700; line-height: 1.5; }
+  .status[data-status='in-progress'] { background: var(--accent-soft); color: var(--accent-strong); }
+  .status[data-status='solved'], .status[data-status='reviewed'] { color: var(--green); }
+</style>

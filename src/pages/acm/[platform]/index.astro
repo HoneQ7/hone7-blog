@@ -1,0 +1,29 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { ProblemMetadata } from '../../../lib/acm';
+import ACMLayout from '../../../layouts/ACMLayout.astro';
+import Breadcrumbs from '../../../components/acm/Breadcrumbs.astro';
+import ContestCard from '../../../components/acm/ContestCard.astro';
+import ProblemStats from '../../../components/acm/ProblemStats.astro';
+import { getPublicProblems, groupProblemsByPlatform } from '../../../lib/acm';
+import { aggregateContests, getProblemBreadcrumbs, getPlatformLabel, getProblemStats } from '../../../lib/acm-ui';
+
+export const getStaticPaths = (async () => {
+  const problems = (await getPublicProblems()).map((entry) => entry.data);
+  return [...groupProblemsByPlatform(problems)].map(([platform, problems]) => ({ params: { platform }, props: { problems } }));
+}) satisfies GetStaticPaths;
+interface Props { problems: ProblemMetadata[] }
+const { problems } = Astro.props;
+const first = problems[0];
+const name = getPlatformLabel(first.platform);
+const contests = aggregateContests(problems);
+---
+<ACMLayout title={`${name} 补题记录`} description={`浏览 ${name} 平台的公开比赛与补题记录。`}>
+  <Breadcrumbs items={getProblemBreadcrumbs(first, 'platform')} />
+  <header class="acm-header"><p class="eyebrow">Platform</p><h1>{name}</h1><p class="lead">按比赛整理的补题记录。统计仅包含知识库已记录的题目。</p></header>
+  <ProblemStats stats={getProblemStats(problems)} scope="platform" />
+  <section class="acm-section" aria-labelledby="contests-title">
+    <div class="acm-section-heading"><h2 id="contests-title">已记录比赛</h2></div>
+    <div class="acm-grid">{contests.map((contest) => <ContestCard contest={contest} />)}</div>
+  </section>
+</ACMLayout>

@@ -1,0 +1,21 @@
+---
+import type { ProblemMetadata, ProblemResource } from '../../lib/acm';
+import { resolveProblemResourceUrl } from '../../lib/acm';
+import { isHtmlPreview } from '../../lib/acm-ui';
+interface Props { problem: ProblemMetadata; resource: ProblemResource }
+const { problem, resource } = Astro.props;
+const url = resolveProblemResourceUrl(problem, resource);
+---
+{isHtmlPreview(resource) && (
+  <article id={`preview-${resource.id}`} class="preview">
+    <header><h3>{resource.title}</h3><a class="acm-button" href={url} target="_blank" rel="noopener noreferrer">独立打开<span aria-hidden="true">↗</span><span class="sr-only">：{resource.title}（新窗口）</span></a></header>
+    <iframe src={url} title={`${resource.title} HTML preview`} sandbox="allow-scripts" loading="lazy"></iframe>
+  </article>
+)}
+<style>
+  .preview { min-width: 0; margin-top: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; scroll-margin-top: 96px; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px; }
+  h3 { margin: 0; min-width: 0; }
+  iframe { display: block; width: 100%; height: clamp(360px, 70vh, 760px); border: 0; border-top: 1px solid var(--border); background: #fff; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

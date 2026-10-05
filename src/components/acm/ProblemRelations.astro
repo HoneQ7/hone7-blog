@@ -1,0 +1,28 @@
+---
+import type { ProblemMetadata } from '../../lib/acm';
+import { getRelationEndpointView, RELATION_LABELS } from '../../lib/acm-ui';
+interface Props { problem: ProblemMetadata; publicProblems: readonly ProblemMetadata[] }
+const { problem, publicProblems } = Astro.props;
+const relations = problem.relations.map((relation) => ({
+  from: getRelationEndpointView(problem, relation.from, publicProblems),
+  to: getRelationEndpointView(problem, relation.to, publicProblems), label: RELATION_LABELS[relation.type]
+}));
+---
+{relations.length > 0 && (
+  <section class="acm-section" aria-labelledby="relations-title">
+    <div class="acm-section-heading"><h2 id="relations-title">资源与知识点关联</h2></div>
+    <ul class="relations">
+      {relations.map((relation) => <li>
+        {relation.from.href ? <a href={relation.from.href}>{relation.from.label}</a> : <span>{relation.from.label}</span>}
+        <span class="relation-label">{relation.label}<span aria-hidden="true"> →</span></span>
+        {relation.to.href ? <a href={relation.to.href}>{relation.to.label}</a> : <span>{relation.to.label}</span>}
+      </li>)}
+    </ul>
+  </section>
+)}
+<style>
+  .relations { padding: 0; margin: 0; list-style: none; display: grid; gap: 10px; }
+  li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; min-width: 0; padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  a { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; min-width: 0; }
+  .relation-label { color: var(--text-muted); font-size: 0.85rem; }
+</style>

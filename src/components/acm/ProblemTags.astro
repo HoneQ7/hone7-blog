@@ -1,0 +1,16 @@
+---
+import { getTagUrl } from '../../lib/acm-ui';
+interface Props { tags: readonly string[] }
+const { tags } = Astro.props;
+---
+{tags.length > 0 && (
+  <ul aria-label="题目知识点" class="problem-tags">
+    {tags.map((tag) => <li><a href={getTagUrl(tag)}>{tag}</a></li>)}
+  </ul>
+)}
+<style>
+  .problem-tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  li { min-width: 0; max-width: 100%; }
+  a { display: block; max-width: 100%; padding: 4px 9px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-strong); font-size: 0.82rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+  a:hover { border-color: var(--accent); }
+</style>

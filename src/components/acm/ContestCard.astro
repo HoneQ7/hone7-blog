@@ -1,0 +1,21 @@
+---
+import type { ContestSummary } from '../../lib/acm-ui';
+import { STATUS_LABELS } from '../../lib/acm-ui';
+interface Props { contest: ContestSummary }
+const { contest } = Astro.props;
+---
+<article class="acm-card contest-card">
+  <p class="acm-mono acm-muted">{contest.id}</p>
+  <h3><a href={contest.href}>{contest.name}</a></h3>
+  <p class="acm-meta">
+    <span>{contest.stats.total} 道已记录题目</span>
+    <span>{STATUS_LABELS.solved} {contest.stats.statuses.solved}</span>
+    <span>{STATUS_LABELS.reviewed} {contest.stats.statuses.reviewed}</span>
+  </p>
+  <p class="progress">已解决或复盘 {contest.stats.completed} / {contest.stats.total} 道已记录题目</p>
+</article>
+<style>
+  .contest-card { display: flex; flex-direction: column; gap: 12px; }
+  p { margin: 0; }
+  .progress { padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.85rem; }
+</style>

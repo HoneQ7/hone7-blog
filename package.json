@@ -9,13 +9,18 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "npm run validate:acm",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "validate:acm": "node --experimental-strip-types scripts/validate-acm.mjs",
+    "typecheck": "astro sync && tsc --noEmit",
+    "test:acm": "node --experimental-strip-types tests/acm.test.mjs && node --experimental-strip-types tests/acm-graph.test.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.18",
     "@astrojs/sitemap": "^3.7.3",
-    "astro": "^6.4.6"
+    "astro": "^6.4.6",
+    "cytoscape": "^3.34.3"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

@@ -1,0 +1,14 @@
+---
+import type { PlatformSummary } from '../../lib/acm-ui';
+interface Props { platform: PlatformSummary }
+const { platform } = Astro.props;
+---
+<article class="acm-card platform-card">
+  <p class="acm-mono acm-muted">{platform.id}</p>
+  <h3><a href={platform.href}>{platform.name}</a></h3>
+  <p class="acm-meta"><span>{platform.stats.contests} 场已记录比赛</span><span>{platform.stats.total} 道已记录题目</span></p>
+</article>
+<style>
+  .platform-card { display: flex; flex-direction: column; gap: 10px; }
+  p { margin: 0; }
+</style>

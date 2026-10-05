@@ -1,0 +1,53 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { ProblemMetadata } from '../../../../lib/acm';
+import ACMLayout from '../../../../layouts/ACMLayout.astro';
+import Breadcrumbs from '../../../../components/acm/Breadcrumbs.astro';
+import ProblemTags from '../../../../components/acm/ProblemTags.astro';
+import StatusBadge from '../../../../components/acm/StatusBadge.astro';
+import ResourceCard from '../../../../components/acm/ResourceCard.astro';
+import HtmlPreview from '../../../../components/acm/HtmlPreview.astro';
+import ProblemRelations from '../../../../components/acm/ProblemRelations.astro';
+import ProblemGraph from '../../../../components/acm/ProblemGraph.astro';
+import { buildProblemGraph } from '../../../../lib/acm-graph';
+import { getPublicProblems, getContestRoute, getPlatformRoute } from '../../../../lib/acm';
+import { formatDifficulty, getPlatformLabel, getProblemBreadcrumbs, isHtmlPreview } from '../../../../lib/acm-ui';
+
+export const getStaticPaths = (async () => {
+  const publicProblems = (await getPublicProblems()).map((entry) => entry.data);
+  return publicProblems.map((problem) => ({
+    params: { platform: problem.platform, contest: problem.contest.id, problem: problem.problem.id },
+    props: { problem, publicProblems }
+  }));
+}) satisfies GetStaticPaths;
+interface Props { problem: ProblemMetadata; publicProblems: ProblemMetadata[] }
+const { problem, publicProblems } = Astro.props;
+const previews = problem.resources.filter(isHtmlPreview);
+---
+<ACMLayout title={`${problem.problem.id} ${problem.problem.title} | ${problem.contest.name}`} description={`${problem.contest.name} · ${problem.problem.id} ${problem.problem.title} 的题解、代码、可视化与补题资源。`}>
+  <Breadcrumbs items={getProblemBreadcrumbs(problem, 'problem')} />
+  <header class="acm-header problem-header">
+    <p class="eyebrow">Problem {problem.problem.id}</p><h1>{problem.problem.title}</h1>
+    <p class="acm-meta"><a href={getPlatformRoute(problem)}>{getPlatformLabel(problem.platform)}</a><a href={getContestRoute(problem)}>{problem.contest.name}</a></p>
+    <div class="acm-meta"><StatusBadge status={problem.status} /><span>{formatDifficulty(problem.difficulty)}</span></div>
+    <ProblemTags tags={problem.tags} />
+    <div class="acm-actions">
+      <a class="acm-button" href={problem.problem.url} target="_blank" rel="noopener noreferrer">查看原题<span aria-hidden="true">↗</span></a>
+      <a class="acm-button" href={problem.contest.url} target="_blank" rel="noopener noreferrer">比赛主页<span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <section class="acm-section" aria-labelledby="resources-title">
+    <div class="acm-section-heading"><h2 id="resources-title">题目资源</h2><span class="acm-muted">{problem.resources.length} 份资源</span></div>
+    {problem.resources.length > 0
+      ? <div class="acm-grid">{problem.resources.map((resource) => <ResourceCard problem={problem} resource={resource} />)}</div>
+      : <div class="acm-empty"><h3>尚未添加题目资源。</h3><p>可以先通过原题链接查看题目。</p></div>}
+  </section>
+  {previews.length > 0 && <section class="acm-section" aria-labelledby="previews-title"><div class="acm-section-heading"><h2 id="previews-title">HTML 预览</h2></div>{previews.map((resource) => <HtmlPreview problem={problem} resource={resource} />)}</section>}
+  <ProblemGraph graph={buildProblemGraph(problem, publicProblems)} />
+  <ProblemRelations problem={problem} publicProblems={publicProblems} />
+</ACMLayout>
+<style>
+  .problem-header { display: grid; gap: 18px; }
+  .problem-header > p, .problem-header > h1 { margin-bottom: 0; }
+  .problem-header .acm-meta a:hover { color: var(--accent-strong); }
+</style>

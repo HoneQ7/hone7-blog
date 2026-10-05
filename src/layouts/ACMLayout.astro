@@ -1,0 +1,11 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import '../styles/acm.css';
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="acm-shell container"><slot /></div>
+</BaseLayout>

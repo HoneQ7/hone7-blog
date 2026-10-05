@@ -1,0 +1,32 @@
+---
+import type { ProblemMetadata, ProblemResource } from '../../lib/acm';
+import { getResourceAction, RESOURCE_TYPE_LABELS, RESOURCE_FORMAT_LABELS, RESOURCE_DISPLAY_LABELS } from '../../lib/acm-ui';
+interface Props { problem: ProblemMetadata; resource: ProblemResource }
+const { problem, resource } = Astro.props;
+const action = getResourceAction(problem, resource);
+---
+<article id={`resource-${resource.id}`} class="acm-card resource-card">
+  <span class="type-label">{RESOURCE_TYPE_LABELS[resource.type]}</span>
+  <h3>{resource.title}</h3>
+  {resource.description && <p class="description">{resource.description}</p>}
+  <dl class="resource-meta">
+    <div><dt>格式</dt><dd>{resource.format ? RESOURCE_FORMAT_LABELS[resource.format] : '未标注'}</dd></div>
+    <div><dt>打开方式</dt><dd>{RESOURCE_DISPLAY_LABELS[resource.display]}</dd></div>
+  </dl>
+  <p class="resource-path acm-mono">{resource.path}</p>
+  <a class="acm-button" href={action.href} download={action.download ? true : undefined}
+    target={action.opensNewTab ? '_blank' : undefined} rel={action.opensNewTab ? 'noopener noreferrer' : undefined}
+    aria-label={`${action.label}：${resource.title}${action.opensNewTab ? '（新窗口）' : ''}`}>
+    {action.label}{action.opensNewTab && <span aria-hidden="true">↗</span>}
+  </a>
+</article>
+<style>
+  .resource-card { display: flex; flex-direction: column; align-items: start; gap: 12px; scroll-margin-top: 96px; }
+  .type-label { color: var(--accent-strong); font-size: 0.82rem; font-weight: 800; }
+  .description { margin: 0; color: var(--text-muted); }
+  .resource-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; color: var(--text-muted); font-size: 0.82rem; }
+  .resource-meta div { display: flex; gap: 6px; }
+  dd { margin: 0; color: var(--text); }
+  .resource-path { margin: 0; color: var(--text-muted); max-width: 100%; overflow-wrap: anywhere; }
+  .resource-card > a { margin-top: auto; }
+</style>

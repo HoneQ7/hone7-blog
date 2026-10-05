@@ -1,0 +1,26 @@
+---
+import type { BreadcrumbItem } from '../../lib/acm-ui';
+interface Props { items: BreadcrumbItem[] }
+const { items } = Astro.props;
+---
+<nav aria-label="Breadcrumb" class="breadcrumbs">
+  <ol>
+    {items.map((item, index) => (
+      <li>
+        {index > 0 && <span class="separator" aria-hidden="true">/</span>}
+        {index === items.length - 1
+          ? <span aria-current="page">{item.label}</span>
+          : <a href={item.href}>{item.label}</a>}
+      </li>
+    ))}
+  </ol>
+</nav>
+<style>
+  .breadcrumbs { margin-bottom: 24px; color: var(--text-muted); font-size: 0.88rem; }
+  ol { display: flex; flex-wrap: wrap; gap: 8px 12px; list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  li > :last-child { min-width: 0; overflow-wrap: anywhere; }
+  a:hover { color: var(--accent-strong); }
+  [aria-current] { color: var(--text); }
+  .separator { color: var(--text-muted); }
+</style>

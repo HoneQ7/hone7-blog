@@ -1,5 +1,6 @@
 import { glob } from 'astro/loaders';
 import { defineCollection, z } from 'astro:content';
+import { problemIdSchema, problemSchema } from './lib/acm-schema';
 
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
@@ -14,4 +15,13 @@ const blog = defineCollection({
   })
 });
 
-export const collections = { blog };
+const problems = defineCollection({
+  loader: glob({
+    pattern: '**/*.json',
+    base: './src/content/problems',
+    generateId: ({ data }) => problemIdSchema.parse(data.id)
+  }),
+  schema: problemSchema
+});
+
+export const collections = { blog, problems };
