@@ -14,7 +14,7 @@
     "preview": "astro preview",
     "validate:acm": "node --experimental-strip-types scripts/validate-acm.mjs",
     "typecheck": "astro sync && tsc --noEmit",
-    "test:acm": "node --experimental-strip-types tests/acm.test.mjs && node --experimental-strip-types tests/acm-graph.test.mjs"
+    "test:acm": "node --experimental-strip-types tests/acm.test.mjs && node --experimental-strip-types tests/acm-graph.test.mjs && node --experimental-strip-types tests/acm-global-graph.test.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.18",

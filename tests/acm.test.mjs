@@ -453,6 +453,7 @@ test('actual ACM pages generate only public hierarchy routes, resources and acce
   assert.equal(graph.nodes.filter(node => node.kind === 'tag').length, 2);
   assert.ok(!graph.nodes.some(node => node.kind === 'problem-reference'));
   assert.equal(graph.omittedRelations, 1);
+  assert.match(problem, /在全局知识图谱中查看/);
   assert.match(problem, /关系图需要 JavaScript/);
   assert.match(problem, /关系文本与节点链接/);
   assert.match(problem, /data-graph-reset[^>]*aria-label=/);
@@ -493,7 +494,28 @@ test('actual ACM homepage builds successfully for an empty collection', async (t
   const directory = await fixture(t);
   await buildAcmUiFixture(directory, { empty: true });
   const home = await readFile(path.join(directory, 'dist/acm/index.html'), 'utf8');
+  const global = await readFile(path.join(directory, 'dist/acm/graph/index.html'), 'utf8');
+  assert.match(global, /还没有公开题目，暂无可生成的知识图谱/);
+  assert.ok(!global.includes('data-global-graph'));
+  assert.ok(!global.includes('data-graph-data'));
   assert.match(home, /还没有公开的补题记录/);
   assert.equal((home.match(/data-acm-problem(?:\s|>)/g) ?? []).length, 0);
   await assert.rejects(readFile(path.join(directory, 'dist/acm/example-platform/index.html')), { code: 'ENOENT' });
+});
+
+test('global graph fixture renders shared tags, public A → B, and no private C data', async (t) => {
+  const directory = await fixture(t);
+  await buildAcmUiFixture(directory, { graphRelations: true });
+  assert.deepEqual((await validateAcm(directory)).errors, []);
+  const html = await readFile(path.join(directory, 'dist/acm/graph/index.html'), 'utf8');
+  const graph = JSON.parse(html.match(/<script[^>]*data-graph-data[^>]*>([\s\S]*?)<\/script>/)[1]);
+  assert.equal(graph.nodes.filter(n => n.kind === 'problem').length, 5);
+  assert.equal(graph.nodes.filter(n => n.id === `tag:${fixtureTag}`).length, 1);
+  assert.ok(!graph.nodes.some(n => n.kind === 'resource'));
+  assert.equal(graph.edges.filter(e => !e.implicit).length, 1);
+  assert.equal(graph.edges.find(e => !e.implicit).type, 'related');
+  assert.ok(!html.includes('draft-problem')); assert.ok(!html.includes('Private fixture tag'));
+  assert.match(html, /知识图谱需要 JavaScript/); assert.match(html, /name="contest"/);
+  assert.match(html, /data-global-detail/); assert.match(html, /data-global-focus/);
+  assert.ok(!html.includes('Fixture resource'));
 });

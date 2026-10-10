@@ -1,0 +1,69 @@
+---
+import type { GlobalGraphData } from '../../lib/acm-global-graph';
+import { globalProblems } from '../../lib/acm-global-graph-state';
+import { serializeProblemGraph } from '../../lib/acm-graph';
+import { STATUS_LABELS, getPlatformLabel } from '../../lib/acm-ui';
+interface Props { graph: GlobalGraphData }
+const { graph } = Astro.props;
+const problems = globalProblems(graph);
+const tags = graph.nodes.filter(node => node.kind === 'tag');
+const platforms = [...new Set(problems.map(node => node.platform))];
+const contests = [...new Map(problems.map(node => [node.contestKey, node])).values()];
+const labels = new Map(graph.nodes.map(node => [node.id, node.label]));
+---
+<section data-global-graph class="global-graph" aria-label="全局知识关系图">
+  <form data-global-filters class="global-filters" hidden aria-label="知识图谱筛选">
+    <label>搜索题目<input type="search" name="q" placeholder="题号、题名、比赛、平台或知识点" /></label>
+    <label>平台<select name="platform"><option value="">全部平台</option>{platforms.map(platform => <option value={platform}>{getPlatformLabel(platform)}</option>)}</select></label>
+    <label>比赛<select name="contest"><option value="">全部比赛</option>{contests.map(contest => <option value={contest.contestKey}>{contest.platform} · {contest.contestName}</option>)}</select></label>
+    <label>状态<select name="status"><option value="">全部状态</option>{Object.entries(STATUS_LABELS).map(([value, label]) => <option value={value}>{label}</option>)}</select></label>
+    <label>知识点<select name="tag"><option value="">全部知识点</option>{tags.map(tag => <option value={tag.label}>{tag.label}</option>)}</select></label>
+    <button type="reset" class="acm-button">清除筛选与焦点</button>
+  </form>
+  <p class="acm-muted">单击节点聚焦一跳邻域，再次单击取消焦点；通过详情链接跳转。重置图谱清除所有筛选。</p>
+  <div class="graph-controls" data-graph-controls hidden>
+    <button type="button" class="acm-button" data-graph-zoom="in" aria-label="放大知识图谱">＋</button>
+    <button type="button" class="acm-button" data-graph-zoom="out" aria-label="缩小知识图谱">−</button>
+    <button type="button" class="acm-button" data-graph-reset aria-label="清除筛选并重置知识图谱">重置图谱</button>
+  </div>
+  <div class="graph-legend" aria-label="图例"><span>▣ 题目</span><span>● 知识点</span><span>━ 显式题目关系</span><span>┄ 知识点关系</span></div>
+  <div class="graph-canvas" data-graph-canvas hidden aria-hidden="true"></div>
+  <p data-graph-status class="acm-muted" role="status" aria-live="polite"></p>
+  <aside class="acm-card graph-detail" data-global-detail hidden aria-labelledby="global-detail-title">
+    <h2 id="global-detail-title">节点详情</h2><div data-global-detail-content aria-live="polite"></div>
+  </aside>
+  <noscript><p>知识图谱需要 JavaScript 才能交互。下方题目与知识点链接仍可访问全部公开内容。</p></noscript>
+  <section class="acm-section" aria-labelledby="global-problems-title">
+    <h2 id="global-problems-title">题目列表</h2>
+    <ul class="graph-list">{problems.map(problem => <li data-global-problem-id={problem.id}>
+      <a href={problem.href}>{problem.label}</a><span class="acm-muted"> · {problem.platform} · {problem.contestName} · {problem.statusLabel}</span>
+      <button type="button" class="acm-button" data-global-focus={problem.id} hidden aria-label={`聚焦 ${problem.label}`}>聚焦</button>
+    </li>)}</ul>
+  </section>
+  <section class="acm-section" aria-labelledby="global-tags-title">
+    <h2 id="global-tags-title">知识点与题目统计</h2>
+    <ul class="graph-list">{tags.map(tag => <li data-global-tag-id={tag.id}>
+      <a href={tag.href}>{tag.label}</a> · <span data-global-tag-count>{problems.filter(problem => problem.tags.includes(tag.label)).length}</span> 道题目
+      <button type="button" class="acm-button" data-global-focus={tag.id} hidden aria-label={`聚焦知识点 ${tag.label}`}>聚焦</button>
+    </li>)}</ul>
+  </section>
+  {graph.edges.some(edge => !edge.implicit) && <section class="acm-section" aria-label="显式题目关系"><h2>显式题目关系</h2><ul class="graph-list">{graph.edges.filter(edge => !edge.implicit).map(edge => <li data-global-edge-id={edge.id}>{labels.get(edge.source)} → {edge.label} → {labels.get(edge.target)}</li>)}</ul></section>}
+  <script type="application/json" data-graph-data set:html={serializeProblemGraph(graph)} />
+</section>
+<script>import '../../scripts/acm-global-graph';</script>
+<style>
+  .global-graph { min-width: 0; }
+  .global-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; margin-bottom: 20px; align-items: end; }
+  label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+  input, select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+  .graph-controls, .graph-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .graph-legend { color: var(--text-muted); font-size: .875rem; }
+  .graph-canvas { width: 100%; min-width: 0; height: clamp(420px, 48vw, 580px); position: relative; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .graph-detail { margin-top: 18px; }
+  .graph-detail h2 { margin: 0 0 10px; font-size: 1.2rem; }
+  .graph-list { padding-left: 22px; }
+  .graph-list li { margin-bottom: 12px; overflow-wrap: anywhere; }
+  .graph-list a { text-decoration: underline; text-underline-offset: 3px; }
+  .graph-list button { margin-left: 8px; padding: 3px 8px; font-size: .85rem; }
+  @media (max-width: 620px) { .graph-canvas { height: 360px; } }
+</style>

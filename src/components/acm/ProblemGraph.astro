@@ -1,6 +1,6 @@
 ---
 import type { ProblemGraphData } from '../../lib/acm-graph';
-import { serializeProblemGraph } from '../../lib/acm-graph';
+import { serializeProblemGraph, getGlobalGraphUrl } from '../../lib/acm-graph';
 interface Props { graph: ProblemGraphData }
 const { graph } = Astro.props;
 const labels = new Map(graph.nodes.map((node) => [node.id, node.label]));
@@ -15,6 +15,7 @@ const labels = new Map(graph.nodes.map((node) => [node.id, node.label]));
     </div>
   </div>
   <p class="acm-muted graph-help">点击节点打开题目、资源或知识点；拖动空白区域平移，可缩放查看。</p>
+  <p><a class="acm-button" href={getGlobalGraphUrl(graph.rootId.slice('problem:'.length))}>在全局知识图谱中查看</a></p>
   <div class="graph-legend" aria-label="节点类型"><span>▣ 题目</span><span>□ 资源</span><span>● 知识点</span><span>▱ 相关题目（虚线边框）</span></div>
   <div class="graph-canvas" data-graph-canvas hidden aria-hidden="true"></div>
   <p class="acm-muted" data-graph-status role="status" aria-live="polite"></p>

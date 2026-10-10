@@ -32,9 +32,16 @@ export interface ProblemGraphData {
   omittedRelations: number;
 }
 
+export const problemNodeId = (id: string): string => `problem:${id}`;
+export const tagNodeId = (tag: string): string => `tag:${tag}`;
+export const graphEdgeId = (source: string, target: string, type: GraphEdgeType): string =>
+  `edge:${JSON.stringify([source, target, type])}`;
+export const getGlobalGraphUrl = (problemId?: string): string =>
+  `/acm/graph/${problemId ? `?problem=${encodeURIComponent(problemId)}` : ''}`;
+
 /** Pure metadata projection. The caller supplies its public collection, never a second graph dataset. */
 export function buildProblemGraph(problem: ProblemMetadata, publicProblems: readonly ProblemMetadata[] = []): ProblemGraphData {
-  const rootId = `problem:${problem.id}`;
+  const rootId = problemNodeId(problem.id);
   const nodes = new Map<string, ProblemGraphNode>();
   const edges = new Map<string, ProblemGraphEdge>();
   const publicIndex = new Map(publicProblems.filter((item) => !item.draft).map((item) => [item.id, item]));
@@ -44,7 +51,7 @@ export function buildProblemGraph(problem: ProblemMetadata, publicProblems: read
   });
   function addEdge(source: string, target: string, type: GraphEdgeType, implicit: boolean) {
     // A tuple prevents delimiter collisions; IDs are independent of array ordering and labels.
-    const id = `edge:${JSON.stringify([source, target, type])}`;
+    const id = graphEdgeId(source, target, type);
     edges.set(id, { id, source, target, type, label: GRAPH_EDGE_LABELS[type], implicit });
   }
   for (const resource of problem.resources) {
@@ -54,7 +61,7 @@ export function buildProblemGraph(problem: ProblemMetadata, publicProblems: read
     addEdge(rootId, id, 'has-resource', true);
   }
   for (const tag of problem.tags) {
-    const id = `tag:${tag}`;
+    const id = tagNodeId(tag);
     nodes.set(id, { id, kind: 'tag', label: tag, href: getTagUrl(tag) });
     addEdge(rootId, id, 'has-tag', true);
   }
@@ -90,7 +97,7 @@ export function buildProblemGraph(problem: ProblemMetadata, publicProblems: read
 }
 
 /** Safe inside a raw-text application/json script, including hostile metadata labels. */
-export function serializeProblemGraph(graph: ProblemGraphData): string {
+export function serializeProblemGraph(graph: Pick<ProblemGraphData, 'nodes' | 'edges'>): string {
   return JSON.stringify(graph).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }

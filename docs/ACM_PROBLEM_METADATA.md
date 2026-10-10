@@ -1,7 +1,7 @@
 # ACM Problem metadata
 
-当前提供数据模型、Content Collection、完整性校验、`/acm/` 层级页面与单题知识关系图。
-尚未添加全站导航或全局知识图谱。
+当前提供数据模型、Content Collection、完整性校验、`/acm/` 层级页面、单题关系图
+与 `/acm/graph/` 全局知识图谱。尚未添加全站导航入口。
 每题 JSON 是题目、资源和额外关系的唯一数据源。基础类型由
 `src/lib/acm-schema.ts` 的 Zod schema 推导；路径规则集中在 `src/lib/acm-paths.ts`。
 
@@ -184,6 +184,15 @@ JavaScript 时仍可访问原有资源、标签和关系说明。
 重置与节点跳转；安全序列化的 JSON、文本关系和普通链接均来自同一份派生数据。
 
 ## 校验命令
+
+全局图由 `buildGlobalProblemGraph(publicProblems)` 派生，只包含公开题目、合并后的知识点
+与两端均公开的显式 Problem → Problem 关系；资源仍在单题图中展示，不推断额外关系。
+全局图支持 `q`、`platform`、`contest`（平台/比赛 ID）、`status`、`tag` 组合筛选，
+以及 `problem=<完整 Problem ID>` 一跳聚焦。筛选只改变视图，不删除原始派生数据；
+无可见题目时不保留孤立知识点。点击节点先聚焦、显示详情，再由普通链接跳转。
+查询参数使用 `replaceState` 同步，`popstate` 恢复状态；无 JavaScript 时保留全部公开链接。
+布局使用确定性初始位置与 `cose` 的 `randomize: false`，主题和运行时与单题图共享。
+没有公开题目时显示空状态，不加载 Cytoscape；非图页面也不加载 Cytoscape。
 
 ```bash
 npm run validate:acm

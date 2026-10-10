@@ -1,0 +1,13 @@
+---
+import ACMLayout from '../../layouts/ACMLayout.astro';
+import Breadcrumbs from '../../components/acm/Breadcrumbs.astro';
+import GlobalProblemGraph from '../../components/acm/GlobalProblemGraph.astro';
+import { getPublicProblems } from '../../lib/acm';
+import { buildGlobalProblemGraph } from '../../lib/acm-global-graph';
+const graph = buildGlobalProblemGraph((await getPublicProblems()).map(entry => entry.data));
+---
+<ACMLayout title="ACM 全局知识图谱" description="从知识点发现算法竞赛题目，按平台、比赛和状态筛选，探索 metadata 中的显式题目关系。">
+  <Breadcrumbs items={[{ label: '算法竞赛', href: '/acm/' }, { label: '知识图谱' }]} />
+  <header class="acm-header"><p class="eyebrow">Global ACM Knowledge Graph</p><h1>全局知识图谱</h1><p class="lead">从知识点到题目，沿着真实记录探索关联。资源仍在单题页面中浏览。</p></header>
+  {graph.nodes.length > 0 ? <GlobalProblemGraph graph={graph} /> : <div class="acm-empty"><h2>还没有公开题目，暂无可生成的知识图谱。</h2><a class="acm-button" href="/acm/">返回补题库</a></div>}
+</ACMLayout>

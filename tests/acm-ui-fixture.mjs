@@ -48,9 +48,13 @@ export function getUiFixtureMetadata() {
 }
 
 /** Real ACM templates, temporary metadata, isolated Astro cache; no repository writes. */
-export async function buildAcmUiFixture(directory, { empty = false } = {}) {
+export async function buildAcmUiFixture(directory, { empty = false, graphRelations = false } = {}) {
   await mkdir(path.join(directory, 'src/content/problems'), { recursive: true });
   const metadata = empty ? [] : getUiFixtureMetadata();
+  if (graphRelations && !empty) {
+    metadata[0].relations.push({ from: `problem:${metadata[0].id}`, to: `problem:${metadata[1].id}`, type: 'related' });
+    metadata[1].relations = [{ from: `problem:${metadata[1].id}`, to: `problem:${metadata[5].id}`, type: 'prerequisite' }];
+  }
   for (const problem of metadata) {
     const file = path.join(directory, 'src/content/problems', `${problem.id}.json`);
     await mkdir(path.dirname(file), { recursive: true });
