@@ -156,7 +156,7 @@ test('routes and grouping preserve input and separate contests by platform', () 
 
 test('validator accepts an empty directory and valid draft metadata', async (t) => {
   const directory = await fixture(t);
-  assert.deepEqual(await validateAcm(directory), { fileCount: 0, problemCount: 0, errors: [] });
+  assert.deepEqual(await validateAcm(directory), { fileCount: 0, problemCount: 0, sidecarCount: 0, problems: [], errors: [] });
   const metadata = template({ draft: true, resources: [resource()], tags: ['Fixture topic'] });
   await saveMetadata(directory, metadata);
   await saveAsset(directory, metadata);

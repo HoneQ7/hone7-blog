@@ -1,6 +1,7 @@
 import { glob } from 'astro/loaders';
 import { defineCollection, z } from 'astro:content';
-import { problemIdSchema, problemSchema } from './lib/acm-schema';
+import { problemIdSchema, problemDocumentSchema, resourceSidecarSchema } from './lib/acm-schema';
+import { assertResourceSidecarPath } from './lib/acm-resources';
 
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
@@ -15,13 +16,31 @@ const blog = defineCollection({
   })
 });
 
+// Rebuild each ACM store so deleting its final JSON cannot leave a cached entry.
+function freshAcmGlob(options: Parameters<typeof glob>[0], name: string) {
+  const loader = glob(options);
+  return { ...loader, name, load: async (context: Parameters<typeof loader.load>[0]) => {
+    context.store.clear();
+    await loader.load(context);
+  } };
+}
+
 const problems = defineCollection({
-  loader: glob({
+  loader: freshAcmGlob({
     pattern: '**/*.json',
     base: './src/content/problems',
     generateId: ({ data }) => problemIdSchema.parse(data.id)
-  }),
-  schema: problemSchema
+  }, 'acm-problems'),
+  schema: problemDocumentSchema
 });
 
-export const collections = { blog, problems };
+const sidecarGlob = freshAcmGlob({
+  pattern: '**/*.json', base: './src/content/problem-resources',
+  generateId: ({ entry, data }) => assertResourceSidecarPath(resourceSidecarSchema.parse(data), entry)
+}, 'acm-resource-sidecars');
+const problemResources = defineCollection({
+  loader: sidecarGlob,
+  schema: resourceSidecarSchema
+});
+
+export const collections = { blog, problems, problemResources };

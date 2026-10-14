@@ -8,8 +8,12 @@ export type ProblemEntry = CollectionEntry<'problems'>;
 /** Build-time query. All other helpers accept entry.data and perform no I/O. */
 export async function getPublicProblems(): Promise<ProblemEntry[]> {
   const { getCollection } = await import('astro:content');
-  const problems = await getCollection('problems', ({ data }) => !data.draft);
-  return [...problems].sort((a, b) => a.id.localeCompare(b.id, 'en'));
+  // Keep filesystem metadata parsing/schema code out of graph client bundles.
+  const { mergeProblemResources } = await import('./acm-resources.ts');
+  const [problems, sidecars] = await Promise.all([getCollection('problems'), getCollection('problemResources')]);
+  const merged = mergeProblemResources(problems.map(entry => entry.data), sidecars.map(entry => entry.data));
+  return problems.map((entry, index) => ({ ...entry, data: merged[index] }))
+    .filter(entry => !entry.data.draft).sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
 
 export function getPlatformRoute(problem: ProblemMetadata): string {

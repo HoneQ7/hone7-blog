@@ -64,7 +64,8 @@ export const difficultySchema = z.object({
   value: z.number().optional()
 }).strict().nullable();
 
-export const problemSchema = z.object({
+// File-level parsing defers ONLY resource endpoint existence until sidecars are merged.
+const createProblemSchema = (checkResourceReferences: boolean) => z.object({
   id: problemIdSchema,
   platform: segmentSchema,
   contest: z.object({ id: segmentSchema, name: labelSchema, url: httpUrlSchema }).strict(),
@@ -114,7 +115,7 @@ export const problemSchema = z.object({
       } catch {
         continue; // The endpoint schema already supplies the syntax error.
       }
-      if (endpoint.kind === 'resource' && !resourceIds.has(endpoint.id)) {
+      if (checkResourceReferences && endpoint.kind === 'resource' && !resourceIds.has(endpoint.id)) {
         context.addIssue({ code: 'custom', path: ['relations', index, field], message: `Unknown resource ${endpoint.id} in this problem.` });
       }
       if (endpoint.kind === 'tag' && !tags.has(endpoint.id)) {
@@ -123,6 +124,15 @@ export const problemSchema = z.object({
     }
   });
 });
+
+export const problemDocumentSchema = createProblemSchema(false);
+export const problemSchema = createProblemSchema(true);
+
+export const resourceSidecarSchema = z.object({
+  problemId: problemIdSchema,
+  resource: resourceSchema
+}).strict();
+export type ResourceSidecar = z.infer<typeof resourceSidecarSchema>;
 
 export type ProblemMetadata = z.infer<typeof problemSchema>;
 export type ProblemResource = z.infer<typeof resourceSchema>;

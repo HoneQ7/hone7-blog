@@ -1,8 +1,21 @@
 # ACM Problem metadata
 
+本地交互式导入可使用 `npm run acm:add`，详见 [CLI 文档](./ACM_IMPORTER.md)。
+
+资源可同时来自主 JSON 的 `resources` 和独立 Resource sidecar：
+`src/content/problem-resources/<platform>/<contest>/<problem>/<resource-id>.json`。
+Sidecar 严格包含 `{ "problemId": "<完整 Problem ID>", "resource": { /* 原 resourceSchema 字段 */ } }`
+（结构示意，注释不是有效 JSON）。每个文件只描述一个资源，不能覆盖主文件或其他 sidecar 的 ID。
+主文件中的 resources 保持原序，sidecar 按资源 ID 排序追加；统一入口 `getPublicProblems()`
+先合并并以完整 `problemSchema` 校验，再过滤 draft。relations 可引用合并后的资源。
+所有页面与图谱使用该结果；draft 题目的 sidecar 不产生公开题目，但 public 文件仍会部署。
+Astro 的两个 ACM collection 均在加载时清空旧缓存，删除最后一份 JSON 后不会保留旧条目。
+新资源的 CLI 追加目录为 `public/acm-assets/<完整 Problem ID>/resources/<resource-id>/`，
+该命名空间中未登记的目录会由 validator 提示人工恢复。现有题解无需迁移。
+
 当前提供数据模型、Content Collection、完整性校验、`/acm/` 层级页面、单题关系图
 与 `/acm/graph/` 全局知识图谱。尚未添加全站导航入口。
-每题 JSON 是题目、资源和额外关系的唯一数据源。基础类型由
+主 Problem JSON 与 Resource sidecar 共同构成题目、资源和额外关系的唯一数据源，不另行维护 graph JSON。基础类型由
 `src/lib/acm-schema.ts` 的 Zod schema 推导；路径规则集中在 `src/lib/acm-paths.ts`。
 
 ## ID 与目录规则
