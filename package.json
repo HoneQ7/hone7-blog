@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0",
+    "node": "26.x",
     "npm": ">=10.8.2"
   },
   "scripts": {
@@ -15,12 +15,13 @@
     "validate:acm": "node --experimental-strip-types scripts/validate-acm.mjs",
     "typecheck": "astro sync && tsc --noEmit",
     "test:acm": "node --experimental-strip-types tests/acm.test.mjs && node --experimental-strip-types tests/acm-graph.test.mjs && node --experimental-strip-types tests/acm-global-graph.test.mjs && node --experimental-strip-types tests/acm-importer.test.mjs",
-    "acm:add": "node --experimental-strip-types scripts/add-acm.mjs"
+    "acm:add": "node --experimental-strip-types scripts/add-acm.mjs",
+    "test:security": "node tests/dependency-security.test.mjs"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.18",
+    "@astrojs/rss": "4.0.19",
     "@astrojs/sitemap": "^3.7.3",
-    "astro": "^6.4.6",
+    "astro": "7.4.13",
     "cytoscape": "^3.34.3"
   },
   "devDependencies": {

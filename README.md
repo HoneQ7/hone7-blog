@@ -12,7 +12,7 @@ Hone7 Blog 是一个基于 Astro 的中文静态个人技术博客，内容方�
 
 ## 本地运行
 
-请使用 Node.js `>=22.12.0` 和 npm `>=10.8.2`。如果使用 nvm，可以先执行：
+项目统一使用 Node.js **26 LTS**（`26.x`）和 npm `>=10.8.2`。如果使用 nvm，可以先执行：
 
 ```bash
 nvm use
@@ -41,6 +41,8 @@ npm run preview
 3. Build Command 使用 `npm run build`。
 4. Output Directory 使用 `dist`。
 5. 域名绑定到 `https://www.hone7.one`。
+
+项目通过 `engines.node: "26.x"` 声明构建目标。部署前应核对 Vercel 项目的实际 Node 版本与构建日志；本地验证不代表线上环境已经完成验证。
 
 ## 新增文章
 
