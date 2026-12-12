@@ -603,6 +603,10 @@ h3 {
   color: color-mix(in srgb, var(--text) 86%, var(--text-muted));
 }
 
+.prose img {
+  height: auto;
+}
+
 .prose a {
   color: var(--accent-strong);
   font-weight: 700;
