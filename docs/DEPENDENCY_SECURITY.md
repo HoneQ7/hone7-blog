@@ -1,5 +1,211 @@
 # Task 6S — 隔离依赖安全升级审计
 
+## Task 7A.2 · css-what 临时安全例外（仅限 Preview）
+
+**本次 npm audit 未通过。** 用户于 2026-12-12 在本次会话中明确批准了一次限时的 Preview 风险接受。批准记录时间为 2026-12-12 21:10:11（北京时间，本地首次核对时间）。这项授权只覆盖下列三条公告。
+
+| 条件 | 限制 |
+|---|---|
+| 适用版本 | `release/acm-v1` 的整合基线 `34c1a735876ebdcea2b8b6500ace761df1588077`，仅附加本记录和已审查的 ACM 导航变更 |
+| 有效期 | 按北京时间将批准日计为第一个自然日，2026-12-12 至 2026-12-18（含），2026-12-19 00:00 失效 |
+| 复核 | 推送前及 2026-12-18 复核。上游发布兼容修复时立即提前终止，禁止延长或自动续期 |
+| 禁止扩展 | 不适用于其他分支、依赖版本、公告、外部 PR 或生产部署。依赖树、构建输入或执行路径变化须停止并重新审查 |
+| Production | 发布前须另行通过零告警审计并取得正式批准。不得凭此例外合并或提升 Preview |
+
+### 公告、实际路径与修复条件
+
+| GitHub 公告 | 受影响的处理方式 | 受影响的 css-what 版本 |
+|---|---|---|
+| [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) | 将不可信选择器重新写入样式表时可能发生 CSS 注入 | `>=3.0.0 <8.1.0` |
+| [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942) | 解析深层嵌套的选择器可能耗尽调用栈 | `>=2.0.0 <8.1.0` |
+| [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) | 序列化深层选择器语法树可能耗尽调用栈 | `>=3.0.0 <8.1.0` |
+
+`npm explain css-what` 和 `npm ls --all` 确认项目存在两条路径。
+
+- `astro@7.4.13 → svgo@4.1.0 → css-what@7.0.0`
+- `astro@7.4.13 → svgo@4.1.0 → css-select@6.0.0 → css-what@7.0.0`
+
+四条 Moderate 记录对应下表四个包位置。三条 GHSA 均直接列在 `css-what` 的 `via` 中，另外三个包通过依赖关系受影响。锁文件和已安装文件树都只有一个 `css-what` 包目录。从 `svgo` 和 `css-select` 分别解析 `css-what`，得到相同的真实文件路径、设备号和 inode。
+
+| npm audit 位置 | 锁定版本 | package-lock.json integrity |
+|---|---|---|
+| `node_modules/astro` | `7.4.13` | `sha512-tcpMXEB9jypYzbnzT/g6yxL0jRkFlj3WsvxcWgsxRjPBUE6r81qLo/7kN5GMWz6hC7spzrg6fvCeL2HG0Bl68g==` |
+| `node_modules/svgo` | `4.1.0` | `sha512-bkxnTg1kSU0guhIBmibA6UUhrQmPVA1XsQLN+ylCd+UWzbnLkySOcXpyk1mrl05f+pcaCx2eHb+sp6BgMZWX+Q==` |
+| `node_modules/css-select` | `6.0.0` | `sha512-rZZVSLle8v0+EY8QAkDWrKhpgt6SA5OtHsgBnsj6ZaLb5dmDVOWUDtQitd9ydxxvEjhewNudS6eTVU7uOyzvXw==` |
+| `node_modules/css-what` | `7.0.0` | `sha512-wD5oz5xibMOPHzy13CyGmogB3phdvcDaB5t0W/Nr5Z2O/agcB8YwOz6e2Lsp10pNDzBoDO9nVa3RGs/2BttpHQ==` |
+
+三条公告的修复版本均为 `css-what@8.1.0`。2026-12-12 复核时，`svgo@4.1.0` 直接要求 `css-what@^7.0.0`，同时要求 `css-select@^6.0.0`，后者也要求 `css-what@^7.0.0`。8.1.0 已发布，但无法满足这两项约束。兼容修复须覆盖两条路径。不得用强制覆盖、删减依赖或 npm 建议的 Astro 5.15.9 降级规避告警。
+
+### 本地执行证据与部署前提
+
+- 在 Linux x64、Node 26.15.0、npm 12.2.3 下，`npm run build` 报告 `output` 和 `mode` 均为 `static`。项目未配置 SSR 适配器、服务端路由或部署函数。构建生成静态页面、资源、RSS 和 Sitemap，访客请求无需执行这些 Node 模块。
+- 构建使用已审查的仓库内容。唯一独立 SVG 文件 `public/favicon.svg` 直接复制，组件内联图标来自固定模板。未启用 `experimental.svgOptimizer`。禁止引入不可信 SVG 或 CSS 选择器。
+- 用 Node 模块加载钩子记录构建，再用 Linux inotify 独立检查默认构建的文件打开事件。两次均观察到 Astro 自带的 `astro/dist/assets/svg/svgo.js` 包装模块及 Rolldown Linux x64 GNU 原生绑定。包装模块只在实际优化时动态导入 `svgo`。未观察到加载或读取 `svgo`、`css-select`、`css-what` 三个包的代码。检查客户端脚本和生成的 HTML 也未发现它们的引用。
+- 上述观测只覆盖本地构建。推送前须核实 Vercel 项目的 [Git Fork Protection](https://vercel.com/docs/project-configuration/security-settings#git-fork-protection) 已开启，外部 fork PR 必须先经团队授权才能部署。未经确认不得推送。不得将例外用于未经审查的 PR。
+- Preview 还须根据实际日志检查 Node 26、架构、libc、原生绑定、WASM 回退和静态部署类型。若启用 SVG 优化、发现 Functions、新告警或不可信输入，立即停止。本次记录不证明远端已通过验收。
+
+### 2026-12-12 原始审计结果
+
+`npm audit --json` 与 `npm audit --omit=dev --json` 均返回退出码 `1`。两份标准输出逐字节相同，SHA-256 均为 `4ddea3d4e72ae2d7a0d782b04f5fb430d24f08facc9bc0d4a81481ebf70a33bc`。本次锁文件 SHA-256 为 `300e3f26fc61e12d18fb2bef04f3824a4bc0e1667f362abd3b70069c9d190125`。
+
+<details>
+<summary>全量与生产依赖共用的原始 npm audit JSON</summary>
+
+```json
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "astro": {
+      "name": "astro",
+      "severity": "moderate",
+      "isDirect": true,
+      "via": [
+        "svgo"
+      ],
+      "effects": [],
+      "range": ">=5.16.0",
+      "nodes": [
+        "node_modules/astro"
+      ],
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
+    },
+    "css-select": {
+      "name": "css-select",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "css-what"
+      ],
+      "effects": [
+        "svgo"
+      ],
+      "range": "2.1.0 - 6.0.0",
+      "nodes": [
+        "node_modules/css-select"
+      ],
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
+    },
+    "css-what": {
+      "name": "css-what",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1252497,
+          "name": "css-what",
+          "dependency": "css-what",
+          "title": "css-what accepts and re-emits raw CSS structural delimiters in selectors (scope-escape / CSS injection in consumers)",
+          "url": "https://github.com/advisories/GHSA-4x64-245j-54h4",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-116"
+          ],
+          "cvss": {
+            "score": 5.3,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
+          },
+          "range": ">=3.0.0 <8.1.0"
+        },
+        {
+          "source": 1252498,
+          "name": "css-what",
+          "dependency": "css-what",
+          "title": "css-what: Deeply nested selectors overflow the parser call stack",
+          "url": "https://github.com/advisories/GHSA-2xp8-p559-r942",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-674"
+          ],
+          "cvss": {
+            "score": 5.3,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+          },
+          "range": ">=2.0.0 <8.1.0"
+        },
+        {
+          "source": 1252499,
+          "name": "css-what",
+          "dependency": "css-what",
+          "title": "css-what: Serializing deeply nested selector ASTs exhausts the call stack",
+          "url": "https://github.com/advisories/GHSA-9j36-46c5-8qff",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-674"
+          ],
+          "cvss": {
+            "score": 5.3,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+          },
+          "range": ">=3.0.0 <8.1.0"
+        }
+      ],
+      "effects": [
+        "css-select",
+        "svgo"
+      ],
+      "range": "2.0.0 - 8.0.0",
+      "nodes": [
+        "node_modules/css-what"
+      ],
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
+    },
+    "svgo": {
+      "name": "svgo",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "css-select",
+        "css-what"
+      ],
+      "effects": [
+        "astro"
+      ],
+      "range": ">=2.0.0",
+      "nodes": [
+        "node_modules/svgo"
+      ],
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 4,
+      "high": 0,
+      "critical": 0,
+      "total": 4
+    },
+    "dependencies": {
+      "prod": 196,
+      "dev": 1,
+      "optional": 111,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 307
+    }
+  }
+}
+```
+
+</details>
+
 ## Task 6S.3 最终专项审查与本地 Checkpoint（2026-11-24）
 
 **Task 6S Security Checkpoint: PASS（本地审查与验证）。** 用户在 Task 6S.3 明确授权当前已报告的五个预发布依赖位置；本轮逐项审查及完整验证通过。此结论不代表 Vercel Preview 或生产环境已经验收，也不是绝对安全保证。下方 Task 6S.2/6S.1/6S 章节保留为历史，旧的“未批准/NOT PASS”不覆盖本节新的精确批准范围。
