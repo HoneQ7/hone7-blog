@@ -110,7 +110,8 @@ main {
   will-change: opacity, transform;
 }
 
-.has-welcome-hero .site-header.is-visible {
+.has-welcome-hero .site-header.is-visible,
+.has-welcome-hero .site-header:has(:focus-visible) {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
@@ -679,6 +680,7 @@ h3 {
     justify-content: start;
     overflow-x: auto;
     padding-bottom: 2px;
+    white-space: nowrap;
   }
 
   .post-grid,
@@ -746,5 +748,15 @@ h3 {
   .footer-inner {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-nav {
+    gap: 4px;
+  }
+
+  .site-nav a {
+    padding-inline: 6px;
   }
 }

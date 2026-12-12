@@ -486,8 +486,11 @@ test('actual ACM pages generate only public hierarchy routes, resources and acce
   const noResource = await readPage('acm/example-platform/template-contest/2');
   assert.match(noResource, /尚未添加题目资源/);
   assert.ok(!noResource.includes('relations-title'));
-  const header = home.match(/<header class="site-header"[\s\S]*?<\/header>/)[0];
-  assert.ok(!header.includes('href="/acm/"'));
+  for (const html of [home, platform, contest, problem, await readPage('acm/graph')]) {
+    const nav = html.match(/<nav class="site-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    assert.match(nav, /<a href="\/acm\/" class="is-active">\s*ACM\s*<\/a>/);
+    assert.equal((nav.match(/class="is-active"/g) ?? []).length, 1);
+  }
 });
 
 test('actual ACM homepage builds successfully for an empty collection', async (t) => {

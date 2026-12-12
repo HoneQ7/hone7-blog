@@ -11,5 +11,6 @@ export const NAV_ITEMS = [
   { href: '/blog/', label: '文章' },
   { href: '/tags/', label: '标签' },
   { href: '/projects/', label: '项目' },
-  { href: '/about/', label: '关于' }
+  { href: '/about/', label: '关于' },
+  { href: '/acm/', label: 'ACM' }
 ] as const;
